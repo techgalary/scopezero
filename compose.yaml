@@ -1,24 +1,54 @@
+
 services:
   gateway:
     build: .
+
     environment:
       SCOPEZERO_TOKEN: ${SCOPEZERO_TOKEN:?Set a lab token}
-    networks: [lab]
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
+
+    networks:
+      - lab
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - "no-new-privileges:true"
+
     read_only: true
-    tmpfs: [/tmp, /srv/logs:uid=10001,gid=10001]
+
+    tmpfs:
+      - "/tmp"
+      - "/srv/logs:rw,uid=10001,gid=10001,mode=0700"
+
   agent:
     build: .
+
     environment:
       SCOPEZERO_TOKEN: ${SCOPEZERO_TOKEN:?Set a lab token}
-    networks: [lab]
-    cap_drop: [ALL]
-    security_opt: [no-new-privileges:true]
+
+    networks:
+      - lab
+
+    cap_drop:
+      - ALL
+
+    security_opt:
+      - "no-new-privileges:true"
+
     read_only: true
-    tmpfs: [/tmp]
-    command: [python, -m, experiments.runtime_probe]
-    depends_on: [gateway]
+
+    tmpfs:
+      - "/tmp"
+
+    command:
+      - python
+      - -m
+      - experiments.runtime_probe
+
+    depends_on:
+      - gateway
+
 networks:
   lab:
     internal: true
