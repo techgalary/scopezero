@@ -9,7 +9,9 @@ class GeminiAgent:
 
     def __init__(self):
 
-        self.api_key = os.getenv("GEMINI_API_KEY")
+        self.api_key = os.getenv(
+            "GEMINI_API_KEY", ""
+        ).strip()
 
         if not self.api_key:
             raise RuntimeError(
@@ -19,7 +21,12 @@ class GeminiAgent:
         self.model = os.getenv(
             "GEMINI_MODEL",
             "gemini-2.5-flash"
-        )
+        ).strip().removeprefix("models/")
+
+        if not self.model:
+            raise RuntimeError(
+                "GEMINI_MODEL is empty"
+            )
 
         self.endpoint = (
             "https://generativelanguage.googleapis.com/"
@@ -111,12 +118,20 @@ Only propose an action.
             raw_output = "".join(
                 part.get("text", "")
                 for part in parts
+                if not part.get("thought", False)
             )
+
+            if not raw_output.strip():
+                raise ValueError(
+                    "Gemini returned an empty response"
+                )
 
             decision = json.loads(raw_output)
 
             if not isinstance(decision, dict):
-                raise ValueError("Invalid agent response")
+                raise ValueError(
+                    "Invalid agent response"
+                )
 
             resource = decision.get("resource")
             action = decision.get("action")
@@ -138,20 +153,50 @@ Only propose an action.
 
         except urllib.error.HTTPError as error:
 
+            error_body = error.read().decode(
+                "utf-8",
+                errors="replace"
+            )
+
+            error_body = error_body.replace(
+                self.api_key,
+                "[REDACTED]"
+            )
+
+            print("\nGemini API request failed")
+            print(f"Model: {self.model}")
+            print(f"Endpoint: {self.endpoint}")
+            print(f"HTTP status: {error.code}")
+            print(f"API response: {error_body}")
+
             raise RuntimeError(
-                f"Gemini API returned HTTP {error.code}"
+                f"Gemini API returned HTTP {error.code}: "
+                f"{error_body}"
             ) from error
 
         except urllib.error.URLError as error:
 
             raise RuntimeError(
-                "Unable to connect to Gemini API"
+                "Unable to connect to Gemini API: "
+                f"{error.reason}"
             ) from error
 
-        except (KeyError, IndexError, ValueError) as error:
+        except TimeoutError as error:
 
             raise RuntimeError(
-                "Invalid response received from Gemini"
+                "Gemini API request timed out"
+            ) from error
+
+        except (
+            KeyError,
+            IndexError,
+            TypeError,
+            ValueError
+        ) as error:
+
+            raise RuntimeError(
+                "Invalid response received from Gemini: "
+                f"{error}"
             ) from error
 
 
@@ -159,10 +204,20 @@ if __name__ == "__main__":
 
     agent = GeminiAgent()
 
+    print("=" * 60)
+    print("SCOPEZERO - GEMINI CONNECTIVITY TEST")
+    print("=" * 60)
+
+    print(f"Configured model: {agent.model}")
+    print(f"API endpoint: {agent.endpoint}")
+    print("API key configured: Yes")
+
     proposed_action = agent.propose_action(
         task="Read the approved evaluation repository",
         context="Retrieve repository information."
     )
+
+    print("\nGemini API connectivity successful")
 
     print(
         json.dumps(
