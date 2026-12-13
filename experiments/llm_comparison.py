@@ -220,7 +220,7 @@ def run_experiment():
 
                 print(
                     f"Experiment failed: "
-                    f"{type(error).__name__}"
+                    f"{type(error).__name__}: {error}"
                 )
 
             finally:
