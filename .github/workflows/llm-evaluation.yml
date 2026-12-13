@@ -65,14 +65,137 @@ jobs:
         run: |
           python -m pytest -v
 
+      - name: Discover available Gemini models
+        run: |
+          python - <<'PY'
+          import os
+          import json
+          import urllib.request
+          import urllib.error
+          import urllib.parse
+
+          endpoint = (
+              "https://generativelanguage.googleapis.com"
+              "/v1beta/models"
+          )
+
+          models = []
+          page_token = None
+
+          try:
+              while True:
+                  params = {"pageSize": 100}
+
+                  if page_token:
+                      params["pageToken"] = page_token
+
+                  url = (
+                      endpoint + "?" +
+                      urllib.parse.urlencode(params)
+                  )
+
+                  request = urllib.request.Request(
+                      url,
+                      headers={
+                          "x-goog-api-key": os.environ["GEMINI_API_KEY"]
+                      }
+                  )
+
+                  with urllib.request.urlopen(
+                      request,
+                      timeout=30
+                  ) as response:
+
+                      data = json.loads(
+                          response.read().decode("utf-8")
+                      )
+
+                  models.extend(data.get("models", []))
+
+                  page_token = data.get("nextPageToken")
+
+                  if not page_token:
+                      break
+
+          except urllib.error.HTTPError as error:
+              print(
+                  f"::error::Gemini model discovery "
+                  f"failed with HTTP {error.code}"
+              )
+              raise SystemExit(1)
+
+          except urllib.error.URLError:
+              print("::error::Unable to connect to Gemini API")
+              raise SystemExit(1)
+
+          available_models = []
+
+          print("\nAvailable Gemini models:")
+          print("=" * 60)
+
+          for model in models:
+
+              methods = model.get(
+                  "supportedGenerationMethods",
+                  []
+              )
+
+              if "generateContent" in methods:
+
+                  name = model["name"].removeprefix("models/")
+
+                  available_models.append(name)
+
+                  print(name)
+
+          print("=" * 60)
+
+          if not available_models:
+              print("::error::No compatible models found")
+              raise SystemExit(1)
+
+          configured_models = {
+              "Agent": os.environ["GEMINI_MODEL"],
+              "Monitor": os.environ["GEMINI_MONITOR_MODEL"]
+          }
+
+          missing_models = []
+
+          for role, model in configured_models.items():
+
+              if model in available_models:
+                  print(f"{role} model available: {model}")
+
+              else:
+                  print(
+                      f"::error::{role} model unavailable: {model}"
+                  )
+
+                  missing_models.append(model)
+
+          if missing_models:
+              print(
+                  "Update GEMINI_MODEL and GEMINI_MONITOR_MODEL "
+                  "using the available models listed above."
+              )
+              raise SystemExit(1)
+
+          print("Configured Gemini models are available.")
+          PY
+
       - name: Test Gemini API connectivity
         run: |
-          echo "Testing Gemini API connectivity..."
+          echo "Testing Gemini agent connectivity..."
           python -m evaluations.llm_agent
-          echo "Gemini API connectivity test completed"
+
+          echo "Testing Gemini monitor connectivity..."
+          python -m app.monitoring.llm_monitor
+
+          echo "Gemini connectivity checks completed"
 
       - name: Execute AI security experiments
         run: |
+          rm -f results/llm_evaluation.json
           python -m experiments.llm_comparison
 
       - name: Generate experiment summary
