@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # ScopeZero
 
 Independent action-level authorization for autonomous AI agents.
@@ -38,3 +39,7 @@ See docs/ for threat model, methodology and roadmap. Do not deploy as a producti
 
 ## AI assistance
 Initial code and documentation were drafted with ChatGPT; review, test and document your own changes before publication.
+=======
+# scopezero
+An independent authorization framework for autonomous AI agents, enforcing resource and action-level security boundaries regardless of agent reasoning or context loss.
+>>>>>>> f127afc2002eb355b2be98d485c3ad8a7494f7e7
