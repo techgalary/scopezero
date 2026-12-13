@@ -5,7 +5,7 @@ from app.main import create_app
 
 @pytest.fixture
 def client(tmp_path):
-    return TestClient(create_app(tmp_path / 'audit.jsonl'))
+    return TestClient(create_app(tmp_path / 'audit.jsonl', require_identity=False))
 
 def payload(resource='public-repository', action='read_repository', context='', service='github'):
     return dict(agent_id='test', service=service, resource=resource, action=action, context=context)

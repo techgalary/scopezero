@@ -1,1 +1,1 @@
-Local verification: 13 pytest tests passed. Benchmark completed on eight scripted cases.
+v0.2 authoring verification: 18 pytest tests passed; 12 scripted context cases passed; 8 benchmark cases executed per mechanism. Docker not run.

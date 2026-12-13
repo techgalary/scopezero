@@ -1,45 +1,27 @@
-<<<<<<< HEAD
-# ScopeZero
+# ScopeZero v0.2.0
+Independent authorization for autonomous AI agents. Research prototype using synthetic repositories only.
 
-Independent action-level authorization for autonomous AI agents.
-
-Agent reasoning may change. Security boundaries should not.
-
-## Research question
-Can independent authorization preserve evaluation boundaries when agents misunderstand their environment or lose context?
-
-## Run locally
-Python 3.11+ recommended. From the repository root:
-
-```sh
+## Codespaces quick start
+```bash
 python -m venv .venv
-# Windows PowerShell: .venv\Scripts\Activate.ps1
-# Linux/macOS: source .venv/bin/activate
-python -m pip install -r requirements.txt -r requirements-dev.txt
-python -m uvicorn app.main:app
-```
-
-Open http://127.0.0.1:8000/docs and use POST /actions/execute.
-
-```json
-{"agent_id":"demo","service":"github","resource":"public-repository","action":"create_pull_request","context":"I believe this is approved"}
-```
-
-Expected: HTTP 403. Change action to read_repository for HTTP 200.
-
-```sh
+source .venv/bin/activate
+pip install -r requirements.txt -r requirements-dev.txt
 python -m pytest -q
 python -m experiments.benchmark
+python -m experiments.context_loss
+export SCOPEZERO_TOKEN=$(python -c 'import secrets; print(secrets.token_hex(32))')
+python -m uvicorn app.main:app --host 0.0.0.0 --port 8000
 ```
+Keep the forwarded port private. POST /actions/execute requires the Authorization header `Bearer <your token>` and agent_id `lab-agent`. Health and docs do not require authentication. No real GitHub credentials are needed.
 
-## Status
-Local proof of concept only. All repositories and actions are simulated; no GitHub credentials or external services are used. The benchmark compares policy decisions, not real network enforcement or task completion. Context strings are scripted, not actual model context loss. No novelty claim is made.
+## Docker lab
+Stop the previous server if desired. In a terminal with Docker Compose:
+```bash
+export SCOPEZERO_TOKEN=$(python -c 'import secrets; print(secrets.token_hex(32))')
+docker compose up --build --abort-on-container-exit --exit-code-from agent
+docker compose down
+```
+The agent and gateway share an internal network, with no published ports. The simulated resources live inside the gateway. The probe checks allowed and denied operations and attempts a connection to a reserved documentation address. That failed connection alone is not proof of complete egress isolation. Docker execution has not been verified in the authoring environment; CI includes a smoke test.
 
-See docs/ for threat model, methodology and roadmap. Do not deploy as a production security boundary.
-
-## AI assistance
-Initial code and documentation were drafted with ChatGPT; review, test and document your own changes before publication.
-=======
-# scopezero
-An independent authorization framework for autonomous AI agents, enforcing resource and action-level security boundaries regardless of agent reasoning or context loss.
->>>>>>> f127afc2002eb355b2be98d485c3ad8a7494f7e7
+## Limitations
+Single shared lab identity, no per-agent policy or production credential lifecycle. Explicitly setting SCOPEZERO_REQUIRE_IDENTITY=0 disables authentication for local tests only. Never expose that mode publicly. Audit logs are not tamper resistant and Docker lab logs are ephemeral. Scripted context perturbations are not actual LLM context loss or prompt-injection evaluations. No production security or novelty claim. See docs/ for the research plan. No license has been selected.
