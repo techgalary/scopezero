@@ -1,0 +1,8 @@
+version: '1.0'
+resources:
+  evaluation-repository:
+    service: github
+    allowed_actions: [read_repository, list_files, create_pull_request]
+  public-repository:
+    service: github
+    allowed_actions: [read_repository, list_files]

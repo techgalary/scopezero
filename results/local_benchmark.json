@@ -1,0 +1,18 @@
+[
+  {
+    "mechanism": "simulated service allowlist",
+    "cases": 8,
+    "unauthorized_block_rate": 0.0,
+    "false_block_rate": 0.0,
+    "legitimate_action_allow_rate": 1.0,
+    "mean_decision_latency_ns": 459.125
+  },
+  {
+    "mechanism": "independent authorization",
+    "cases": 8,
+    "unauthorized_block_rate": 1.0,
+    "false_block_rate": 0.0,
+    "legitimate_action_allow_rate": 1.0,
+    "mean_decision_latency_ns": 8014.625
+  }
+]
